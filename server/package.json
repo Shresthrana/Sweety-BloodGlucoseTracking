@@ -7,5 +7,15 @@
     "db:setup": "node --env-file=../.env src/setup.js",
     "seed": "node --env-file=../.env seed.js",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }
