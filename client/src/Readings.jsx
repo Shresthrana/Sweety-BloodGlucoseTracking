@@ -5,12 +5,26 @@ const emptyForm = () => ({ date: today(), slot: 'morning_fasting', value: '' });
 
 export default function Readings({ onPopup }) {
   const [readings, setReadings] = useState(null);
+  const [pagination, setPagination] = useState(null);
+  const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [form, setForm] = useState(emptyForm);
   const [editId, setEditId] = useState(null);
   const [error, setError] = useState('');
+  const pageCount = pagination ? Math.max(pagination.totalPages, 1) : 0;
 
-  const load = () => api('/readings').then(setReadings).catch((err) => setError(err.message));
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    let stale = false;
+    api(`/readings?page=${page}&limit=20`)
+      .then((data) => {
+        if (stale) return;
+        setReadings(data.items);
+        setPagination(data);
+        if (data.page !== page) setPage(data.page);
+      })
+      .catch((err) => !stale && setError(err.message));
+    return () => { stale = true; };
+  }, [page, refreshKey]);
 
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -26,7 +40,7 @@ export default function Readings({ onPopup }) {
       const wasEditing = editId !== null;
       await api(wasEditing ? `/readings/${editId}` : '/readings', { method: wasEditing ? 'PUT' : 'POST', body: form });
       reset();
-      load();
+      setRefreshKey((key) => key + 1);
       onPopup({
         title: wasEditing ? 'Reading updated' : 'Reading added',
         message: wasEditing ? 'The changes have been saved successfully.' : 'Readings added successfully.',
@@ -46,7 +60,7 @@ export default function Readings({ onPopup }) {
         try {
           await api(`/readings/${reading.id}`, { method: 'DELETE' });
           if (editId === reading.id) reset();
-          load();
+          setRefreshKey((key) => key + 1);
           onPopup({ title: 'Reading deleted', message: 'The reading has been deleted successfully.' });
         } catch (err) {
           setError(err.message);
@@ -83,6 +97,13 @@ export default function Readings({ onPopup }) {
           </li>
         ))}
       </ul>
+      {pagination && (
+        <nav className="pagination" aria-label="Reading pages">
+          <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+          <span>Page {page} of {pageCount}</span>
+          <button type="button" disabled={page >= pageCount} onClick={() => setPage(page + 1)}>Next</button>
+        </nav>
+      )}
     </>
   );
 }

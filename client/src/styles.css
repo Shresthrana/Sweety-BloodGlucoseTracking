@@ -9,6 +9,7 @@ header nav { grid-area: navigation; }
 header > .logout-button { grid-area: logout; justify-self: end; align-self: start; }
 form, label { display: grid; gap: .35rem; }
 form { gap: .75rem; margin-bottom: 1rem; }
+.pagination { justify-content: center; margin: 1rem 0; }
 input, select, button { font: inherit; padding: .5rem .75rem; border: 1px solid #b9a8c2; border-radius: 6px; background: #fff; color: inherit; }
 button { cursor: pointer; }
 button.primary, button.readings-button { background: #6b2d73; border-color: #6b2d73; color: #fff; }
@@ -21,6 +22,7 @@ button.logout-button { background: #7f1d1d; border-color: #7f1d1d; color: #fff; 
 .popup-dialog h2 { margin: 0 0 .75rem; }
 .popup-dialog p { margin: 0; }
 .popup-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.25rem; }
+.chart-container { width: 100%; height: 18rem; }
 [role="alert"] { color: #a5142a; margin: 0; }
 ul { list-style: none; padding: 0; }
 li { padding: .6rem 0; border-bottom: 1px solid #e4dbe9; }

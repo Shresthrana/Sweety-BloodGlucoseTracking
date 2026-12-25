@@ -16,8 +16,8 @@ export default function Auth({ onLogin }) {
   async function submit(e) {
     e.preventDefault();
     try {
-      const { token } = await api(`/auth/${isNew ? 'register' : 'login'}`, { method: 'POST', body: form });
-      onLogin(token);
+      const { token, user } = await api(`/auth/${isNew ? 'register' : 'login'}`, { method: 'POST', body: form });
+      onLogin(token, user);
     } catch (err) {
       setError(err.message);
     }

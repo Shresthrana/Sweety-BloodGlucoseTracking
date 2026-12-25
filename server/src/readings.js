@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { query } from './db.js';
 import { isValidDate, today } from './dates.js';
+import { invalidateUserReports } from './reportCache.js';
 
 export const readingsRouter = Router();
 
@@ -41,6 +42,7 @@ async function save(req, res, id) {
     : 'INSERT INTO readings (user_id, date, slot, value) VALUES ($1, $2, $3, $4) RETURNING id, date, slot, value';
   try {
     const { rows } = await query(sql, id ? [...params, id] : params);
+    await invalidateUserReports(req.userId);
     res.status(id ? 200 : 201).json(rows[0]);
   } catch (err) {
     // Two requests can pass validation together; the unique constraint catches that
@@ -58,12 +60,24 @@ async function ownsReading(userId, id) {
 }
 
 readingsRouter.get('/', async (req, res) => {
-  const { rows } = await query(
-    `SELECT id, date, slot, value FROM readings WHERE user_id = $1
-     ORDER BY date DESC, array_position(ARRAY['morning_fasting','after_breakfast','after_lunch','after_dinner'], slot)`,
+  const page = parsePositiveInteger(req.query.page, 1, 1000000);
+  const limit = parsePositiveInteger(req.query.limit, 20, 100);
+  if (!page || !limit) return res.status(400).json({ error: 'Page must be positive and limit must be between 1 and 100.' });
+
+  const { rows: countRows } = await query(
+    'SELECT COUNT(*)::int AS total FROM readings WHERE user_id = $1',
     [req.userId]
   );
-  res.json(rows);
+  const total = countRows[0].total;
+  const totalPages = Math.ceil(total / limit);
+  const currentPage = Math.min(page, Math.max(totalPages, 1));
+  const { rows } = await query(
+    `SELECT id, date, slot, value FROM readings WHERE user_id = $1
+     ORDER BY date DESC, array_position(ARRAY['morning_fasting','after_breakfast','after_lunch','after_dinner'], slot)
+     LIMIT $2 OFFSET $3`,
+    [req.userId, limit, (currentPage - 1) * limit]
+  );
+  res.json({ items: rows, page: currentPage, limit, total, totalPages });
 });
 
 readingsRouter.post('/', (req, res) => save(req, res));
@@ -76,5 +90,13 @@ readingsRouter.put('/:id', async (req, res) => {
 readingsRouter.delete('/:id', async (req, res) => {
   if (!(await ownsReading(req.userId, req.params.id))) return notFound(res);
   await query('DELETE FROM readings WHERE id = $1 AND user_id = $2', [req.params.id, req.userId]);
+  await invalidateUserReports(req.userId);
   res.status(204).end();
 });
+
+function parsePositiveInteger(value, defaultValue, maximum) {
+  if (value === undefined) return defaultValue;
+  if (typeof value !== 'string' || !/^\d{1,7}$/.test(value)) return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number > 0 && number <= maximum ? number : null;
+}
