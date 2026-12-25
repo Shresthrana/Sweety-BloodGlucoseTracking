@@ -3,12 +3,24 @@ main { max-width: 40rem; margin: auto; padding: 1rem; }
 main.narrow { max-width: 22rem; }
 h1 { color: #6b2d73; margin: 0; }
 header, nav, li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-header { justify-content: space-between; margin-bottom: 1rem; }
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title logout" "navigation navigation"; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+header h1 { grid-area: title; }
+header nav { grid-area: navigation; }
+header > .logout-button { grid-area: logout; justify-self: end; align-self: start; }
 form, label { display: grid; gap: .35rem; }
 form { gap: .75rem; margin-bottom: 1rem; }
 input, select, button { font: inherit; padding: .5rem .75rem; border: 1px solid #b9a8c2; border-radius: 6px; background: #fff; color: inherit; }
 button { cursor: pointer; }
-button.primary, button[aria-current="true"] { background: #6b2d73; color: #fff; }
+button.primary, button.readings-button { background: #6b2d73; border-color: #6b2d73; color: #fff; }
+button.edit-button { background: #2563eb; border-color: #2563eb; color: #fff; }
+button.delete-button { background: #dc2626; border-color: #dc2626; color: #fff; }
+button.reports-button { background: #ea580c; border-color: #ea580c; color: #fff; }
+button.logout-button { background: #7f1d1d; border-color: #7f1d1d; color: #fff; }
+.popup-backdrop { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: rgb(36 21 46 / 55%); }
+.popup-dialog { width: min(100%, 28rem); padding: 1.25rem; border-radius: 10px; background: #fff; box-shadow: 0 1rem 3rem rgb(0 0 0 / 25%); }
+.popup-dialog h2 { margin: 0 0 .75rem; }
+.popup-dialog p { margin: 0; }
+.popup-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.25rem; }
 [role="alert"] { color: #a5142a; margin: 0; }
 ul { list-style: none; padding: 0; }
 li { padding: .6rem 0; border-bottom: 1px solid #e4dbe9; }

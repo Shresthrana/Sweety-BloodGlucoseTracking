@@ -25,7 +25,7 @@ export default function Auth({ onLogin }) {
 
   return (
     <main className="narrow">
-      <h1>Sweety</h1>
+      <h1>Sweety – Blood Glucose Tracker</h1>
       <p>Keep track of your blood glucose.</p>
       <form onSubmit={submit} noValidate>
         {isNew && field('name', 'Name', 'text')}

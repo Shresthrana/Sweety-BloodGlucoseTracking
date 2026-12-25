@@ -3,7 +3,7 @@ import { api, SLOTS, today } from './api.js';
 
 const emptyForm = () => ({ date: today(), slot: 'morning_fasting', value: '' });
 
-export default function Readings() {
+export default function Readings({ onPopup }) {
   const [readings, setReadings] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [editId, setEditId] = useState(null);
@@ -23,23 +23,36 @@ export default function Readings() {
   async function submit(e) {
     e.preventDefault();
     try {
-      await api(editId ? `/readings/${editId}` : '/readings', { method: editId ? 'PUT' : 'POST', body: form });
+      const wasEditing = editId !== null;
+      await api(wasEditing ? `/readings/${editId}` : '/readings', { method: wasEditing ? 'PUT' : 'POST', body: form });
       reset();
       load();
+      onPopup({
+        title: wasEditing ? 'Reading updated' : 'Reading added',
+        message: wasEditing ? 'The changes have been saved successfully.' : 'Readings added successfully.',
+      });
     } catch (err) {
       setError(err.message);
     }
   }
 
-  async function remove(reading) {
-    if (!window.confirm(`Delete the ${SLOTS[reading.slot]} reading for ${reading.date}?`)) return;
-    try {
-      await api(`/readings/${reading.id}`, { method: 'DELETE' });
-      if (editId === reading.id) reset();
-      load();
-    } catch (err) {
-      setError(err.message);
-    }
+  function remove(reading) {
+    onPopup({
+      title: 'Delete reading?',
+      message: `Do you want to delete the ${SLOTS[reading.slot]} reading for ${reading.date}?`,
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      onConfirm: async () => {
+        try {
+          await api(`/readings/${reading.id}`, { method: 'DELETE' });
+          if (editId === reading.id) reset();
+          load();
+          onPopup({ title: 'Reading deleted', message: 'The reading has been deleted successfully.' });
+        } catch (err) {
+          setError(err.message);
+        }
+      },
+    });
   }
 
   return (
@@ -65,8 +78,8 @@ export default function Readings() {
           <li key={r.id}>
             <span>{r.date}, {SLOTS[r.slot]}</span>
             <strong>{r.value} mg/dl</strong>
-            <button onClick={() => { setForm(r); setEditId(r.id); setError(''); }}>Edit</button>
-            <button onClick={() => remove(r)}>Delete</button>
+            <button className="edit-button" onClick={() => { setForm(r); setEditId(r.id); setError(''); }}>Edit</button>
+            <button className="delete-button" onClick={() => remove(r)}>Delete</button>
           </li>
         ))}
       </ul>
